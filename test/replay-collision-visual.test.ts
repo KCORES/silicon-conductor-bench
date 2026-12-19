@@ -139,42 +139,52 @@ describe("replay collision visuals", () => {
   });
 
   it("indexes the same outcome the linear scan would return", () => {
-    const earlier = {
+    const vehicle = outcome.vehicles[0];
+    const pedestrian = outcome.pedestrians[0];
+    if (vehicle === undefined || pedestrian === undefined) {
+      throw new Error("Missing participant");
+    }
+    const earlier: CollisionOutcome = {
       ...outcome,
       impactTick: 4,
       resourceId: "SPACE:1:0",
     };
-    const sameTickLater = {
+    const sameTickLater: CollisionOutcome = {
       ...outcome,
       impactTick: 10,
       resourceId: "SPACE:2:0",
       vehicles: [
         {
-          ...outcome.vehicles[0],
+          ...vehicle,
           vehicleId: "vehicle",
           deformation: 0.2,
         },
       ],
     };
-    const outOfOrder = {
+    const outOfOrder: CollisionOutcome = {
       ...outcome,
       impactTick: 7,
       resourceId: "SPACE:3:0",
       vehicles: [
         {
-          ...outcome.vehicles[0],
+          ...vehicle,
           vehicleId: "vehicle",
           deformation: 0.9,
         },
       ],
       pedestrians: [
         {
-          ...outcome.pedestrians[0],
+          ...pedestrian,
           pedestrianId: "other-pedestrian",
         },
       ],
     };
-    const outcomes = [earlier, outcome, sameTickLater, outOfOrder];
+    const outcomes: readonly CollisionOutcome[] = [
+      earlier,
+      outcome,
+      sameTickLater,
+      outOfOrder,
+    ];
     const index = buildCollisionOutcomeIndex(outcomes);
     for (const tick of [0, 4, 7, 9, 10, 10.5, 30]) {
       expect(index.vehicle("vehicle", tick)).toEqual(

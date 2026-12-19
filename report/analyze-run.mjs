@@ -619,7 +619,15 @@ function analyzeTools(run) {
   }
   const failures = run.calls.filter((call) => !call.outcome.ok);
   const callsPerResponse = run.responses.map((record) => (record.payload.toolCalls ?? []).length);
-  const availableTools = (run.requests[0]?.payload.tools ?? []).map((tool) => tool.function?.name);
+  // Rules >= 21 trim the tool list per cycle, so a single request does not show every offered tool.
+  const offeredCounts = {};
+  for (const request of run.requests) {
+    for (const tool of request.payload.tools ?? []) {
+      const name = tool.function?.name;
+      if (name) offeredCounts[name] = (offeredCounts[name] ?? 0) + 1;
+    }
+  }
+  const availableTools = Object.keys(offeredCounts);
   return {
     totalCalls: run.calls.length,
     okCalls: run.calls.length - failures.length,
@@ -632,6 +640,7 @@ function analyzeTools(run) {
     apiErrors: { count: run.apiErrors.length, messages: countBy(run.apiErrors.map((record) => record.payload.message)) },
     fallbackCycles: [...run.reportCycles.values()].filter((cycle) => cycle.usedFallback).map((cycle) => cycle.cycle),
     availableTools,
+    offeredCounts,
     unusedTools: availableTools.filter((name) => !byTool[name]),
   };
 }

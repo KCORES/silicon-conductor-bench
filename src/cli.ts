@@ -128,6 +128,9 @@ function createBenchOpenAI(): OpenAI {
     baseURL: config.openai.baseURL,
     timeout: config.openai.timeoutMs,
     maxRetries: 0,
+    ...(config.userAgent === undefined
+      ? {}
+      : { defaultHeaders: { "User-Agent": config.userAgent } }),
     fetch: (input, init) => {
       if (client === undefined) {
         return Promise.reject(new Error("OpenAI client is not ready"));
@@ -407,6 +410,9 @@ async function main(): Promise<void> {
                     baseURL: config.jev.baseURL,
                     model: config.jev.model,
                     timeoutMs: config.jev.timeoutMs,
+                    ...(config.userAgent === undefined
+                      ? {}
+                      : { userAgent: config.userAgent }),
                   }),
                   deciderName: "jev",
                 },

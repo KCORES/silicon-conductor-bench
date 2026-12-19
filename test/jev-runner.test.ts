@@ -126,6 +126,38 @@ describe("Jev client", () => {
     });
   });
 
+  it("sends User-Agent only when configured", async () => {
+    const seen: Array<HeadersInit | undefined> = [];
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      seen.push(init?.headers);
+      return new Response(
+        JSON.stringify({ model: "jev-latest", answers: {} }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+    const request: JevEvaluateRequest = {
+      model: "jev-latest",
+      state: {},
+      questions: {},
+    };
+    await new JevClient({
+      apiKey: "secret",
+      baseURL: "https://api.typesafe.ai",
+      model: "jev-latest",
+      userAgent: "silicon-conductor-bench",
+      fetchImpl: fetchImpl as typeof fetch,
+    }).evaluate(request);
+    await new JevClient({
+      apiKey: "secret",
+      baseURL: "https://api.typesafe.ai",
+      model: "jev-latest",
+      fetchImpl: fetchImpl as typeof fetch,
+    }).evaluate(request);
+
+    expect(seen[0]).toMatchObject({ "User-Agent": "silicon-conductor-bench" });
+    expect(seen[1]).not.toHaveProperty("User-Agent");
+  });
+
   it("rejects an HTTP error without treating the body as answers", async () => {
     const client = new JevClient({
       apiKey: "secret",

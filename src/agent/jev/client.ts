@@ -132,6 +132,7 @@ export interface JevClientOptions {
   readonly baseURL: string;
   readonly model: string;
   readonly timeoutMs?: number;
+  readonly userAgent?: string;
   readonly fetchImpl?: typeof fetch;
 }
 
@@ -149,6 +150,9 @@ export class JevClient implements JevEvaluator {
           headers: {
             Authorization: `Bearer ${this.options.apiKey}`,
             "Content-Type": "application/json",
+            ...(this.options.userAgent === undefined
+              ? {}
+              : { "User-Agent": this.options.userAgent }),
           },
           body: JSON.stringify({
             model: request.model || this.options.model,

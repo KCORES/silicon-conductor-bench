@@ -57,6 +57,8 @@ Full details on arguments, scoring rules, observation format, resuming failed ru
 
 The run starts with `INITIAL_BALANCE` (default 1000), and the final balance is the score. Vehicles leaving the junction earn revenue per occupant, and pedestrians released legally earn a reward when they cross. Delay, upstream backlog, accident cell locks, pedestrian injuries, unserved vehicles, and every decision and tool call cost money. All values are configurable in `.env`; see `scripts/env.template` for the template.
 
+The current rules version is **21**.
+
 ## Results
 
 Four models, three runs each, under rules version 16 and seed 63916 (reference: `balanced` baseline 674.49, `search` planner 788.38):

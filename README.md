@@ -38,7 +38,7 @@ npm run bench -- --ticks 400 --seed 63916 --plain
 任何 OpenAI 兼容接口都可以接入。连跑多场：
 
 ```bash
-npm run bench:runs -- --parallel 6 --runs 3 --env .env.deepseek-flash --env .env.deepseek-v4-pro -- --seed 63916 --plain
+npm run bench:runs -- --parallel 6 --runs 3 --env .env.deepseek-flash --env .env.deepseek-v4-pro -- --ticks 200 --seed 63916 --plain
 ```
 
 跑基线测试（不调用模型）：
@@ -58,6 +58,8 @@ npm run replay:dev
 ## 计分
 
 开局余额 `INITIAL_BALANCE`（默认 1000），最终余额就是得分。车辆驶离路口按乘员计收入，合法放行的行人过街有奖励；延误、上游积压、事故锁格、撞人、未服务车辆、每次决策和工具调用都会扣分。所有数值都可以在 `.env` 里调整，模板见 `scripts/env.template`。
+
+当前规则版本是 **21**。
 
 
 ## 贡献跑分数据

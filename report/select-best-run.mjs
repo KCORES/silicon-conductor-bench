@@ -4,6 +4,7 @@
 //   node report/select-best-run.mjs --model <name|file-slug> [--logs logs] [--rules N] [--expected 3] [--since YYYY-MM-DD]
 //
 // --since drops runs whose id date is earlier, e.g. to replace an older batch with a rerun.
+// It also accepts a longer run-id prefix (YYYY-MM-DD_HHMMSS...) to split batches from the same day.
 // Prints a summary and writes report/out/<slug>_rules-<N>_runs.json.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -34,7 +35,7 @@ function loadRuns(directory, model, since) {
   for (const name of readdirSync(directory)) {
     const match = /^report_(.+)_(\d{4}-\d{2}-\d{2}_\d{9}-\d+)\.json$/.exec(name);
     if (match === null) continue;
-    if (since !== undefined && match[2].slice(0, 10) < since) continue;
+    if (since !== undefined && match[2].slice(0, since.length) < since) continue;
     let report;
     try {
       report = JSON.parse(readFileSync(join(directory, name), "utf8"));

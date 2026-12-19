@@ -1247,6 +1247,7 @@ describe("tool call runner", () => {
     expect(
       resolveProviderRequestProfile("https://api.openai.com/v1", "low"),
     ).toEqual({
+      reasoningEffort: "low",
       replayReasoningContent: false,
     });
     expect(

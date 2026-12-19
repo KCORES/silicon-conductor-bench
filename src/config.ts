@@ -55,9 +55,21 @@ const optionalTextFromEnv = z
     return trimmed.length === 0 ? undefined : trimmed;
   });
 
+const optionalHeaderValueFromEnv = optionalTextFromEnv.transform((value, ctx) => {
+  if (value !== undefined && /[\u0000-\u001f\u007f]/.test(value)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "header value must not contain control characters",
+    });
+    return z.NEVER;
+  }
+  return value;
+});
+
 const environmentSchema = z.object({
   OPENAI_API_KEY: z.string().default(""),
   OPENAI_BASE_URL: z.string().url().default("https://api.openai.com/v1"),
+  USER_AGENT: optionalHeaderValueFromEnv,
   OPENAI_MODEL: z.string().default(""),
   MODEL_NAME_ALIAS: z.string().default(""),
   OPENAI_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
@@ -204,7 +216,10 @@ const environmentSchema = z.object({
   AGENT_API_LOG_DIR: z.string().min(1).default("logs"),
   AGENT_ARTIFACT_POSTFIX: z.string().default(""),
   OPENAI_REASONING_EFFORT: z
-    .union([z.enum(["none", "low", "medium", "high"]), z.literal("")])
+    .union([
+      z.enum(["none", "minimal", "low", "medium", "high", "max"]),
+      z.literal(""),
+    ])
     .default("")
     .transform((value) => (value === "" ? undefined : value)),
   AI_GATEWAY_API_KEY: z.string().default(""),
@@ -229,7 +244,13 @@ const modelConnection = resolveModelConnection({
 });
 
 export type ReasoningFormat = "deepseek-style";
-export type ReasoningEffort = "none" | "low" | "medium" | "high";
+export type ReasoningEffort =
+  | "none"
+  | "minimal"
+  | "low"
+  | "medium"
+  | "high"
+  | "max";
 export type ModelProvider = "openai" | "jev";
 
 export interface ProviderRequestProfile {
@@ -314,13 +335,18 @@ export function resolveProviderRequestProfile(
   reasoningEffort: ReasoningEffort | undefined,
   replayReasoningContent?: boolean,
 ): ProviderRequestProfile {
+  const effort =
+    reasoningEffort === undefined ? {} : { reasoningEffort };
   if (isCerebrasHost(baseURL)) {
     return {
-      ...(reasoningEffort === undefined ? {} : { reasoningEffort }),
+      ...effort,
       replayReasoningContent: false,
     };
   }
-  return { replayReasoningContent: replayReasoningContent === true };
+  return {
+    ...effort,
+    replayReasoningContent: replayReasoningContent === true,
+  };
 }
 
 export function detectReasoningFormat(
@@ -349,6 +375,7 @@ const providerRequestProfile = resolveProviderRequestProfile(
 );
 
 export const config = {
+  userAgent: environment.USER_AGENT,
   modelNameAlias: environment.MODEL_NAME_ALIAS.trim(),
   provider: decisionBaseline === undefined ? modelConnection.provider : "baseline",
   baseline: decisionBaseline,
